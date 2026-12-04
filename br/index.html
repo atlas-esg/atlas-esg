@@ -525,7 +525,7 @@ btn.addEventListener('click',e=>{e.stopPropagation();menu.hidden=!menu.hidden;bt
 menu.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{apply(b.dataset.l);close()}));
 document.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 new MutationObserver(()=>{if(cur==='pt-BR')return;clearTimeout(tm);tm=setTimeout(()=>apply(cur),60)}).observe(document.body,{childList:true,subtree:true});
-let sv=null;try{sv=localStorage.getItem('atlas_lang')}catch(e){}if(sv&&LB[sv]&&sv!=='pt-BR')apply(sv);window.__atlasLang=apply;})();
+let sv=null;try{sv=localStorage.getItem('atlas_lang')}catch(e){}if(sv&&LB[sv]&&sv!=='pt-BR'&&sv!=='pt-PT')apply(sv);window.__atlasLang=apply;})();
 </script>
 <script>(function(){var fx=document.getElementById('fx');if(!fx)return;
 if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion:reduce)').matches){fx.classList.add('on');return}
