@@ -3,7 +3,6 @@ User-agent: *
 Allow: /
 # Páginas de formulário/contratação e arquivos antigos ou de exemplo (não precisam aparecer em buscas)
 Disallow: /br/pagamento/
-Disallow: /eu/pagamento/
 Disallow: /teste/
 Disallow: /comecar.html
 Disallow: /relatorio-sustentabilidade-exemplo.html
