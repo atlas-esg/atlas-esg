@@ -5,14 +5,13 @@
 - Público prioritário: consultorias ESG que atendem vários clientes; também equipes de sustentabilidade de empresas e auditores/verificadores ESG.
 - O Atlas não substitui o consultor: automatiza a coleta e a organização de dados para que o profissional dedique tempo à análise e à estratégia.
 - Ideia central: "um dado de entrada, múltiplas saídas" — o mesmo dado alimenta vários frameworks, com conversões de unidade e memorial de cálculo.
-- Mercados: Brasil (preços em R$) e Europa/Portugal (preços em €).
+- Mercado: Brasil (preços em R$).
 - Planos por projeto (unidade de negócio × framework): Bússola (1 projeto), Rota (2 a 5), Expedição (mais de 5); mensal ou anual.
 - Demonstração gratuita com dados fictícios e teste gratuito com documentos reais, sem compromisso.
 - Integrações com sistemas e links para pastas na nuvem: em desenvolvimento.
 
 ## Páginas
 - [Página principal (pt-BR)](https://atlas-esg.com/): o que é, como funciona, para quem é, planos e perguntas frequentes
-- [Versão Portugal/Europa (pt-PT, €)](https://atlas-esg.com/eu/)
 - [Demonstração](https://atlas-esg.com/demo/): exemplo navegável com dados fictícios
 - [Teste com documentos reais](https://atlas-esg.com/teste-gratis/)
 
