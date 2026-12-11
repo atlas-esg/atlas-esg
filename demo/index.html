@@ -15385,7 +15385,7 @@ html.dark .adx-c.on{background:rgba(43,179,163,.16)}
    Apps Script que grava na aba "05. Uso das demos") e fica também numa cópia local (atlasUsoCsv()).
    Uso interno: abra uma vez com ?interno=1 (e ?interno=0 para voltar a contar). */
 (function(){
-const URL_PADRAO='';/* ← cole aqui a URL /exec do Apps Script (ou defina window.ATLAS_USO_URL antes deste script) */
+const URL_PADRAO='https://script.google.com/macros/s/AKfycbxAhm0dfBQJ6ogrBZ-tU8W36EJHX0CiGIZW6fhh45hhIEZNAU934-xvarXXrENQjbAj/exec';/* ← cole aqui a URL /exec do Apps Script (ou defina window.ATLAS_USO_URL antes deste script) */
 const VAR=window.ATLAS_VARIANTE||(window.ATLAS_CLIENTE?'cliente':window.ATLAS_TRIAL?'teste':'exemplo');
 const PROD=window.__NPX?'empresa':'consultoria';
 const LSK='atlas_uso_',now=()=>Date.now(),iso=t=>new Date(t||now()).toISOString();
