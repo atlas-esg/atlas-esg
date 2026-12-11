@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head>
-<meta name="robots" content="noindex,nofollow"><script>/* v231 · traduções dos textos padronizados */Object.assign(window.__atlasD=window.__atlasD||{},{"Demonstração para consultorias · Dados fictícios · Teste gratuito · Salvo só neste navegador · atlas-esg.com": [null, "Demo for consultancies · Fictional data · Free trial · Saved only in this browser · atlas-esg.com", "Demostración para consultoras · Datos ficticios · Prueba gratuita · Guardado solo en este navegador · atlas-esg.com"], "Demonstração para empresas · Dados fictícios · Teste gratuito · Salvo só neste navegador · atlas-esg.com": [null, "Demo for companies · Fictional data · Free trial · Saved only in this browser · atlas-esg.com", "Demostración para empresas · Datos ficticios · Prueba gratuita · Guardado solo en este navegador · atlas-esg.com"], "Conectar fontes de dados": [null, "Connect data sources", "Conectar fuentes de datos"], "Selecionar arquivos": [null, "Select files", "Seleccionar archivos"], "Alocar": [null, "Allocate", "Asignar"]});</script>
+<html lang="pt-BR"><head><script>/* v231 · traduções dos textos padronizados */Object.assign(window.__atlasD=window.__atlasD||{},{"Demonstração para consultorias · Dados fictícios · Teste gratuito · Salvo só neste navegador · atlas-esg.com": [null, "Demo for consultancies · Fictional data · Free trial · Saved only in this browser · atlas-esg.com", "Demostración para consultoras · Datos ficticios · Prueba gratuita · Guardado solo en este navegador · atlas-esg.com"], "Demonstração para empresas · Dados fictícios · Teste gratuito · Salvo só neste navegador · atlas-esg.com": [null, "Demo for companies · Fictional data · Free trial · Saved only in this browser · atlas-esg.com", "Demostración para empresas · Datos ficticios · Prueba gratuita · Guardado solo en este navegador · atlas-esg.com"], "Conectar fontes de dados": [null, "Connect data sources", "Conectar fuentes de datos"], "Selecionar arquivos": [null, "Select files", "Seleccionar archivos"], "Alocar": [null, "Allocate", "Asignar"]});</script>
 
 <script>window.__ATLAS_BUILD="empresa-2";window.__AREGS=[];window.__AREG=function(id,g,st){__AREGS.push({id:id,g:g,s:st})};</script>
 <script src="/assets/atlas-track.js"></script>
@@ -12495,44 +12494,98 @@ const AGU=['sabesp','copasa','sanepar','cedae','embasa','compesa','caesb','corsa
 const FUE=['ipiranga','shell','petrobras','vibra','raizen','ale ','posto','galp','repsol','bp ','cepsa'];
 const GAS=['comgas','naturgy','gas natural','gasmig','compagas','sulgas','bahiagas','scgas','gas canalizado','copergas','potigas','cegas','msgas'];
 const PROD=[['diesel','Consumo de diesel'],['gasolina','Consumo de gasolina'],['etanol','Consumo de etanol hidratado'],['glp','Consumo de GLP'],['gas natural','Consumo de gás natural']];
-function findPer(L){const re=/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?\s*(?:\/|-|de|\s)\s*(20\d\d|\d\d)\b/,re2=/(?<![\d\/])(0[1-9]|1[0-2])\s*\/\s*(20\d\d)\b/,re3=/\b(\d{2})\/(\d{2})\/(20\d\d)\b/;
- const pick=(l,m,mo,y)=>({m:mo,y:+(String(y).length==2?'20'+y:y),loc:l.loc,txt:l.t});
- const rr=/(\d{2})\/(\d{2})\/(20\d\d)\s*(?:a|ate|-|–|—)\s*(\d{2})\/(\d{2})\/(20\d\d)/;for(const l of L){const n=nrm(l.t);if(!/refer|competenc|periodo|faturac|leitura|consumo/.test(n))continue;const m=rr.exec(n);if(m){const a=new Date(+m[3],+m[2]-1,+m[1]),b=new Date(+m[6],+m[5]-1,+m[4]);if(b>=a&&(b-a)<62*864e5){const md=new Date((+a+ +b)/2);return pick(l,m,md.getMonth(),md.getFullYear())}}}for(const pass of [l=>/refer|competenc|mes\s*\/\s*ano|periodo/.test(nrm(l.t)),()=>true]){for(const l of L){if(!pass(l))continue;const n=nrm(l.t);let m=re.exec(n);if(m)return pick(l,m,MES.indexOf(m[1]),m[2]);m=re2.exec(n);if(m)return pick(l,m,+m[1]-1,m[2])}}
- for(const l of L){const n=nrm(l.t);if(/emiss|data/.test(n)){const m=re3.exec(n);if(m)return Object.assign(pick(l,m,+m[2]-1,m[3]),{emis:1})}}return null}
+/* v4 · palavras como fornecedor só contam como palavra inteira ("rge" não casa com "charge") */
+const hasW=(all,list)=>list.some(w=>new RegExp('(?:^|[^a-z])'+w.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-z])').test(all));
+const YEARV=(v,raw)=>Number.isInteger(v)&&v>=1990&&v<=2035&&!/[.,\s]/.test(String(raw).trim());
+const EXPL=/equals|watts?[\s-]*hours?|unit of|light bulb|bulbs? for|for example|e\.g\.|such as|por exemplo|equivale|lampada/;
+/* água em unidades americanas → m³ */
+const WU=[[/thousands?\s*(?:of\s*)?gallons|\bkgal\b/,3.785411784,'mil galões'],[/\bgallons?\b|\bgal\b/,0.003785411784,'galões'],[/\b[ch]cf\b|hundred cubic feet/,2.8316846592,'centenas de pés cúbicos'],[/thousands?\s*(?:of\s*)?cubic\s*feet|\bkcf\b/,28.316846592,'mil pés cúbicos'],[/cubic\s*feet|\bcu\.?\s*ft\b|\bft3\b/,0.028316846592,'pés cúbicos']];
+const r3=v=>+(+v).toFixed(3);
+function aguUS(L){
+ /* tabela: cabeçalho "Usage ... Cubic Feet / Gallons (in thousands)" e a linha de números logo abaixo */
+ for(let i=0;i<L.length;i++){const h=nrm(L[i].t)+' '+nrm((L[i+1]||{}).t||'');if(!/usage|consumo/.test(h)||!/gallon|cubic feet|\b[ch]cf\b/.test(h))continue;
+  const th=/thousand/.test(h),ord=[];const rx=/(cubic feet|\b[ch]cf\b|gallons?)/g;let m;const seg=h.slice(Math.max(0,h.search(/usage|consumo/)));while((m=rx.exec(seg)))ord.push(m[1]);if(!ord.length)continue;
+  for(let j=i+1;j<=Math.min(i+4,L.length-1);j++){const t=L[j].t,ns=(t.match(/(?<![\w.,])\d{1,3}(?:,\d{3})*(?:\.\d+)?(?![\w,])|(?<![\w.,])\d+(?:\.\d+)?(?![\w,])/g)||[]);if(ns.length<ord.length||/[a-z]{4,}/i.test(t.replace(/\b(actual|estimated|act|est)\b/ig,'')))continue;
+   const tail=ns.slice(-ord.length),gi=ord.findIndex(u=>/gallon/.test(u)),k=gi>=0?gi:0,u=ord[k],raw=tail[k],n0=+raw.replace(/,/g,'');if(!(n0>0))continue;
+   const f=/gallon/.test(u)?(th?3.785411784:0.003785411784):/[ch]cf/.test(u)?2.8316846592:(th?28.316846592:0.028316846592);
+   return{v:r3(n0*f),s:6,loc:L[j].loc,txt:t+' → '+raw+(th?' mil ':' ')+(/gallon/.test(u)?'galões':/[ch]cf/.test(u)?'CCF':'pés cúbicos')+' = '+fmtN(r3(n0*f))+' m³ (convertido)'}}}
+ /* em linha: "19,000 gallons", "12 CCF" */
+ let best=null;L.forEach(l=>{const n=nrm(l.t);if(EXPL.test(n)||/average|history|previous|prior|media|histor|anterior|\$/.test(n))return;
+  WU.forEach(([rx,f,lb])=>{const r=new RegExp('(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)\\s*'+rx.source,'g');let m;while((m=r.exec(n))){const v=+m[1].replace(/,/g,'');if(!(v>0))continue;let s=0;if(/usage|used|consum|total|billed/.test(n))s+=3;if(!best||s>best.s)best={v:r3(v*f),s,loc:l.loc,txt:l.t+' → '+m[1]+' '+lb+' = '+fmtN(r3(v*f))+' m³ (convertido)'}}})});
+ return best&&best.s>=0?best:null}
+/* tabela mensal em PDF (linhas "Janeiro 750 19.695,72 …" sob cabeçalho de anos e unidades): lê o ano mais recente */
+const MESL={janeiro:0,fevereiro:1,marco:2,abril:3,maio:4,junho:5,julho:6,agosto:7,setembro:8,outubro:9,novembro:10,dezembro:11,january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+function monthTable(L,unitRx){const out=[];
+ for(let i=0;i<L.length;i++){const h=nrm(L[i].t);const toks=h.match(new RegExp(unitRx+'|r\\$|€|\\$|valor','g'));if(!toks||toks.length<2||!new RegExp(unitRx).test(h))continue;
+  let yrs=null;for(let j=i-1;j>=Math.max(0,i-3);j--){const y=(L[j].t.match(/\b(19|20)\d\d\b/g)||[]);if(y.length>=1&&!/[a-z]{4}/i.test(nrm(L[j].t).replace(/\b(mes|month|ano|year)\b/g,''))){yrs=y.map(Number);break}}
+  const groups=yrs&&yrs.length?yrs.length:1;if(toks.length%groups)continue;const size=toks.length/groups,uc=toks.findIndex(t=>new RegExp(unitRx).test(t));
+  const rows=[];for(let j=i+1;j<Math.min(L.length,i+20);j++){const t=L[j].t,n=nrm(t),m=/^([a-z]+)\b/.exec(n);if(!m||MESL[m[1]]==null)continue;const ns=t.slice(m[0].length).match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)||[];const g=Math.floor(ns.length/size);if(!g)continue;
+   for(let k=0;k<g;k++){const v=brNum(ns[k*size+uc]);if(v!=null&&v>0)rows.push({mo:MESL[m[1]],y:yrs?yrs[k]:null,v,loc:L[j].loc,txt:t})}}
+  if(rows.length<2)continue;const ly=Math.max(...rows.map(r=>r.y||0));rows.filter(r=>(r.y||0)==ly).forEach(r=>out.push({q:{v:r.v,loc:r.loc,txt:r.txt+' (coluna '+(r.y||'')+')'},per:r.y?{m:r.mo,y:r.y,loc:r.loc,txt:r.txt}:null}));if(out.length)return out}
+ return out}
+const MON={jan:0,fev:1,feb:1,mar:2,abr:3,apr:3,mai:4,may:4,jun:5,jul:6,ago:7,aug:7,set:8,sep:8,out:9,oct:9,nov:10,dez:11,dec:11};
+const MONRX='\\b(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\\.?';
+function isEn(L){const a=nrm(L.slice(0,200).map(l=>l.t).join(' '));return (a.match(/\b(the|your|and|bill|charges?|usage|amount|due|service)\b/g)||[]).length>(a.match(/\b(de|da|do|para|valor|conta|fatura|consumo|vencimento)\b/g)||[]).length}
+/* período: datas em português e inglês, intervalos (dd/mm ou mm/dd conforme o idioma) e mês/ano */
+function findPer(L){const en=isEn(L),yy=y=>{y=+y;return y<100?2000+y:y};
+ const pick=(l,mo,y,x)=>Object.assign({m:mo,y:yy(y),loc:l.loc,txt:l.t},x||{});
+ const fromRange=(l,a,b)=>{if(!(a<=b)||isNaN(a)||isNaN(b))return null;const days=(b-a)/864e5;if(days>400)return null;const md=days<=62?new Date((+a+ +b)/2):new Date(+b-15*864e5);return pick(l,md.getMonth(),md.getFullYear())};
+ const SEP='\\s*(?:a|ate|to|thru|through|until|-|–|—)\\s*';
+ const rN=new RegExp('(\\d{1,2})[\\/.](\\d{1,2})[\\/.](\\d{4}|\\d{2})'+SEP+'(\\d{1,2})[\\/.](\\d{1,2})[\\/.](\\d{4}|\\d{2})'),
+  rN2=new RegExp('(?<![\\d\\/])(\\d{1,2})\\/(\\d{1,2})'+SEP+'(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})'),
+  D1=MONRX+'[\\s\\-\\/]+(\\d{1,2})(?:st|nd|rd|th)?,?[\\s\\-\\/]+(\\d{4})',
+  rT=new RegExp(D1+SEP+D1),
+  rT2=new RegExp(MONRX+'\\s+(\\d{1,2})'+SEP+MONRX+'\\s+(\\d{1,2}),?\\s+(\\d{4})'),
+  rTpt=new RegExp('(\\d{1,2})\\s*(?:de\\s*)?'+MONRX+'\\s*(?:de\\s*)?(\\d{4})'+SEP+'(\\d{1,2})\\s*(?:de\\s*)?'+MONRX+'\\s*(?:de\\s*)?(\\d{4})');
+ const dmy=(x,y,z)=>{x=+x;y=+y;let d,m;if(x>12){d=x;m=y}else if(y>12){d=y;m=x}else if(en){m=x;d=y}else{d=x;m=y}if(m<1||m>12||d<1||d>31)return NaN;return new Date(yy(z),m-1,d)};
+ const range=l=>{const n=nrm(l.t);let m;
+  if((m=rN.exec(n))){const r=fromRange(l,dmy(m[1],m[2],m[3]),dmy(m[4],m[5],m[6]));if(r)return r}
+  if((m=rN2.exec(n))){const r=fromRange(l,dmy(m[1],m[2],m[5]),dmy(m[3],m[4],m[5]));if(r)return r}
+  if((m=rT.exec(n))){const r=fromRange(l,new Date(+m[3],MON[m[1]],+m[2]),new Date(+m[6],MON[m[4]],+m[5]));if(r)return r}
+  if((m=rT2.exec(n))){const y=+m[5],a=MON[m[1]],b=MON[m[3]];const r=fromRange(l,new Date(a>b?y-1:y,a,+m[2]),new Date(y,b,+m[4]));if(r)return r}
+  if((m=rTpt.exec(n))){const r=fromRange(l,new Date(+m[3],MON[m[2]],+m[1]),new Date(+m[6],MON[m[5]],+m[4]));if(r)return r}
+  return null};
+ const KEY=/refer|competenc|periodo|period|billing|service|faturac|leitura|read dates|consumo|usage/;
+ for(const pass of [l=>KEY.test(nrm(l.t)),()=>true])for(const l of L){if(!pass(l))continue;const r=range(l);if(r)return r}
+ /* mês/ano: ano de 2 dígitos só com barra, hífen ou "de" (e nunca quando é dia seguido de ano: "Nov-24-2015") */
+ const re=new RegExp(MONRX+'\\s*(?:(\\/|-|de)\\s*(\\d\\d)(?![\\d\\/\\-]|\\s*[,\\-\\/]?\\s*\\d{4})|(?:\\/|-|de|,|\\s)\\s*(20\\d\\d)\\b)'),re2=/(?<![\d\/])(0[1-9]|1[0-2])\s*\/\s*(20\d\d)\b/,re3=/\b(\d{2})\/(\d{2})\/(20\d\d)\b/;
+ for(const pass of [l=>/refer|competenc|mes\s*\/\s*ano|periodo|period|billing|month/.test(nrm(l.t)),()=>true]){for(const l of L){if(!pass(l))continue;const n=nrm(l.t);let m=re.exec(n);if(m)return pick(l,MON[m[1]],m[3]||m[4]);m=re2.exec(n);if(m&&!en)return pick(l,+m[1]-1,m[2])}}
+ for(const l of L){const n=nrm(l.t);if(/emiss|data|date|issued/.test(n)){const m=re3.exec(n);if(m){const d=dmy(m[1],m[2],m[3]);if(!isNaN(d))return pick(l,d.getMonth(),d.getFullYear(),{emis:1})}}}return null}
 function findRx(L,rx,grp){for(const l of L){const m=rx.exec(l.t);if(m)return{v:m[grp||1].trim(),loc:l.loc,txt:l.t}}return null}
 function findSup(L,list){const CO=/\b(s\.?\/?a\b|ltda|lda|companhia|cia\b|comercializ|distribui|concession|eireli)/;for(const pass of [n=>CO.test(n)&&!/^fatura|^nota fiscal|^conta de/.test(n),()=>true]){for(const l of L){const n=nrm(l.t);if(!pass(n))continue;const f=list.find(w=>n.indexOf(w)>=0);if(f)return{v:l.t.length>60?l.t.slice(0,60)+'…':l.t,loc:l.loc,txt:l.t}}}return null}
 function findQty(L,unitRx,{good,bad}){let best=null;L.forEach((l,ix)=>{const n=nrm(l.t);const rs=[new RegExp(NUM+'\\s*'+unitRx,'gi'),new RegExp(unitRx+'[^\\d]{0,25}'+NUM,'gi')];
- rs.forEach((r,ri)=>{let m;while((m=r.exec(l.t))){const v=brNum(ri==0?m[1]:m[m.length-1]);if(v==null||v<=0)continue;let s=0;if(good.test(n))s+=3;if(/total/.test(n))s+=1;if(bad.test(n))s-=4;if(/r\$|€|tarifa|preco|valor/.test(n))s-=2;if(!best||s>best.s)best={v,s,loc:l.loc,txt:l.t}}})});return best&&best.s>-2?best:null}
+ rs.forEach((r,ri)=>{let m;while((m=r.exec(l.t))){const raw=ri==0?m[1]:m[m.length-1],v=brNum(raw);if(v==null||v<=0)continue;if(ri==1&&YEARV(v,raw))continue;if(EXPL.test(n))continue;let s=0;if(good.test(n))s+=3;if(/total/.test(n))s+=1;if(bad.test(n))s-=4;if(/r\$|€|tarifa|preco|valor/.test(n))s-=2;if(!best||s>best.s)best={v,s,loc:l.loc,txt:l.t}}})});return best&&best.s>-2?best:null}
 
 /* v3 · energia: soma ponta + fora ponta (BR) e vazio + fora vazio + cheias (PT); usa o total quando a fatura traz; MWh vira kWh */
 const POSTO=[[/fora\s*(?:de\s*)?ponta|\bf\.?\s*ponta\b/,'fp','Fora ponta'],[/\bponta\b/,'p','Ponta'],[/intermedi/,'i','Intermediário'],[/super\s*vazio/,'sv','Super vazio'],[/fora\s*(?:de\s*)?vazio/,'fv','Fora vazio'],[/\bvazio\b/,'v','Vazio'],[/\bcheias?\b/,'c','Cheias']];
 const fmtN=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:3});
-function eneQty(L,gd){const BAD=/media|histor|anterior|meses|ultimos|tarifa|injet|compens|gerad|credito|saldo|contratad|demanda|reativ|excedente|bandeira|preco/,GOOD=/consumo|consumid|ativ|faturad|medid|energia/,C=[];
- L.forEach(l=>{const n=nrm(l.t);if(BAD.test(n))return;const M=[];let m;const r1=new RegExp(NUM+'\\s*(kwh|mwh)','gi');while((m=r1.exec(l.t)))M.push([m[1],m[2]]);
+function eneQty(L,gd){const BAD=/media|histor|anterior|meses|ultimos|tarifa|injet|compens|gerad|credito|saldo|contratad|demanda|reativ|excedente|bandeira|preco|credit|cumulative|banked|history|average|previous|prior|to grid|net meter|per kwh|\bx\s*\d|generation/,GOOD=/consumo|consumid|ativ|faturad|medid|energia|usage|used|from grid|billed/,C=[];let neg=0;
+ L.forEach(l=>{const n=nrm(l.t);if(EXPL.test(n))return;const M=[];let m;const r1=new RegExp(NUM+'\\s*(kwh|mwh)','gi');while((m=r1.exec(l.t))){if(/[-−]\s?$/.test(l.t.slice(Math.max(0,m.index-2),m.index))){if(!BAD.test(n)||/net meter/.test(n))neg=neg||{v:m[1],txt:l.t,loc:l.loc};continue}M.push([m[1],m[2]])}if(BAD.test(n))return;
   if(!M.length){const r2=new RegExp('(kwh|mwh)[^\\d]{0,25}?'+NUM,'gi');while((m=r2.exec(l.t)))M.push([m[2],m[1]])}
   M.forEach(([num,un])=>{let v=brNum(num);if(v==null||v<=0)return;const mw=/mwh/i.test(un);if(mw)v=+(v*1000).toFixed(3);
-  const p=POSTO.find(x=>x[0].test(n));let s=0;if(GOOD.test(n))s+=3;if(/total/.test(n))s+=2;if(gd&&/medid/.test(n))s+=1;if(/r\$|€|eur\b/.test(n)&&!/kwh|mwh/.test(n))s-=2;
+  const p=POSTO.find(x=>x[0].test(n));let s=0;if(GOOD.test(n))s+=3;if(/total/.test(n))s+=2;if(gd&&/medid/.test(n))s+=1;if(/\b(actual|estimated|real|lida)\b/.test(n))s+=2;if(/r\$|€|eur\b/.test(n)&&!/kwh|mwh/.test(n))s-=2;
   C.push({v,s,loc:l.loc,txt:l.t,n,mw,p:p?p[1]:'',pl:p?p[2]:'',tot:/total/.test(n)&&GOOD.test(n)})})});
- if(!C.length)return null;const mwn=c=>c.mw?' (convertido de MWh)':'';
+ if(C.some(c=>c.v>1))for(let i=C.length-1;i>=0;i--)if(C[i].v<=1)C.splice(i,1);if(!C.length)return neg?{neg}:null;const mwn=c=>c.mw?' (convertido de MWh)':'';
  const T=C.filter(c=>c.tot).sort((a,b)=>b.v-a.v)[0];if(T)return{v:T.v,s:T.s,loc:T.loc,txt:T.txt+mwn(T)};
  const P={};C.filter(c=>c.p&&c.s>=3).forEach(c=>{if(!P[c.p]||c.v>P[c.p].v)P[c.p]=c});const ks=Object.keys(P);
  if(ks.length>=2){const v=+ks.reduce((a,k)=>a+P[k].v,0).toFixed(3);return{v,s:9,loc:P[ks[0]].loc,txt:ks.map(k=>P[k].pl+': '+fmtN(P[k].v)+' kWh').join(' + ')+' = '+fmtN(v)+' kWh (soma dos postos tarifários)'+(ks.some(k=>P[k].mw)?' · convertido de MWh':'')}}
  const b=C.slice().sort((a,b)=>b.s-a.s)[0];return b.s>=0?{v:b.v,s:b.s,loc:b.loc,txt:b.txt+mwn(b)}:null}
 function cut(t,w){t=String(t);return t.length>110?t.slice(0,110)+'…':t}
 /* ── um documento → lista de leituras (uma por indicador encontrado) ── */
-function parse(L,meta){const all=nrm(L.map(l=>l.t).join(' \n '));const out=[];let note='';
- const sc={ene:(all.match(/kwh|mwh/g)||[]).length+(ENE.some(w=>all.indexOf(w)>=0)?3:0)+(/energia eletrica/.test(all)?2:0),
-  agu:(all.match(/m3|m³/g)||[]).length+(AGU.some(w=>all.indexOf(w)>=0)?3:0)+(/\bagua\b|esgoto/.test(all)?2:0),
-  gas:(GAS.some(w=>all.indexOf(w)>=0)?5:0)+((all.match(/m3|m³/g)||[]).length?1:0),
-  fue:(/diesel|gasolina|etanol/.test(all)?3:0)+(/litro|\blts?\b/.test(all)?2:0)+(FUE.some(w=>all.indexOf(w)>=0)?1:0)};
+function parse(L,meta){L=L.map(l=>/m\s+³/.test(l.t)?Object.assign({},l,{t:l.t.replace(/\bm\s+³/g,'m³')}):l);const all=nrm(L.map(l=>l.t).join(' \n '));const out=[];let note='';
+ const sc={ene:(all.match(/kwh|mwh/g)||[]).length+(hasW(all,ENE)?3:0)+(/energia eletrica|electric/.test(all)?2:0)+((all.match(/\belectric/g)||[]).length>=2?1:0),
+  agu:(all.match(/m3|m³/g)||[]).length+Math.min(6,(all.match(/gallons?|cubic feet|\b[ch]cf\b/g)||[]).length*2)+(hasW(all,AGU)?3:0)+(/\bagua\b|\bwater\b/.test(all)?2:0)+(/esgoto|sewer/.test(all)?1:0)+(/\bwater\b/.test(all)&&/gallon|cubic feet|\b[ch]cf\b/.test(all)?3:0),
+  gas:(hasW(all,GAS)?5:0)+((all.match(/m3|m³|therm/g)||[]).length?1:0),
+  fue:(/diesel|gasolina|etanol/.test(all)?3:0)+(/litro|\blts?\b/.test(all)?2:0)+(hasW(all,FUE)?1:0)};
  const typ=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];if(sc[typ]<3)return{typ:null,rows:[],all};
  const per=findPer(L),doc=findRx(L,/(?:n[ºo°.]?\s*(?:da\s+)?(?:fatura|nota fiscal|nf-?e|conta|documento)|(?:nota fiscal|fatura|nf-?e)(?:\s*\/\s*fatura)?\s*n[ºo°.]{0,2})\s*[:\-]?\s*((?:[A-Z]{1,4}\s)?\d[\d.\-\/]{2,})/i),
   inst=findRx(L,/(?:instala[cç][aã]o|unidade consumidora|\bUC\b|c[oó]digo do cliente|n[ºo°]\s*do cliente|matr[ií]cula|\bRGI\b|liga[cç][aã]o|CPE)\s*[:nº°.\-]*\s*([A-Z0-9][\w.\-\/]{3,})/i),
   addr=findRx(L,/((?:endere[cç]o|rua |r\. |av\. |avenida |rod\. |rodovia |estrada )[^|]{6,90})/i);
  const base={per,doc,inst,addr};
- if(typ=='ene'){const gd=/injet|compensad|geracao propria|micro ?gera|mini ?gera|\bgd\b/.test(all);const q=eneQty(L,gd);if(gd)note='A fatura tem energia injetada ou compensada (geração própria). O valor lido é o consumo medido da rede; confira se é o que você quer reportar.';out.push(Object.assign({ind:'Consumo de eletricidade',dt:'Fatura de energia elétrica',q,sup:findSup(L,ENE)},base))}
+ if(typ=='ene'||typ=='agu'){const T=monthTable(L,typ=='ene'?'kwh|mwh':'m³|m3');if(T.length>1){T.forEach(r=>out.push(Object.assign({ind:typ=='ene'?'Consumo de eletricidade':'Captação de água',dt:typ=='ene'?'Planilha de consumo de energia (PDF)':'Planilha de consumo de água (PDF)',sup:findSup(L,typ=='ene'?ENE:AGU)},base,{q:r.q,per:r.per})));return{typ,rows:out,all,note:'Tabela com '+T.length+' meses de '+(T[0].per?T[0].per.y:'')+': um registro por mês.'}}}
+ if(typ=='ene'){const gd=/injet|compensad|geracao propria|micro ?gera|mini ?gera|\bgd\b|net meter|to grid/.test(all);let q=eneQty(L,gd);if(q&&q.neg){note='A fatura mostra consumo líquido negativo (-'+q.neg.v+' kWh): a geração superou o consumo da rede. Informe o consumo medido, se houver.';q=null}if(gd&&!note)note='A fatura tem energia injetada ou compensada (geração própria). O valor lido é o consumo medido da rede; confira se é o que você quer reportar.';out.push(Object.assign({ind:'Consumo de eletricidade',dt:'Fatura de energia elétrica',q,sup:findSup(L,ENE)},base))}
  if(typ=='gas'){const q=findQty(L,'(?:m3|m³|\\bm\\b)',{good:/consumo|faturad|medido|volume/,bad:/media|histor|anterior|meses|tarifa/});out.push(Object.assign({ind:'Consumo de gás natural',dt:'Fatura de gás natural',q,sup:findSup(L,GAS)},base))}
- if(typ=='agu'){const q=findQty(L,'(?:m3|m³|\\bm\\b)',{good:/consumo|faturad|medido|volume/,bad:/media|histor|anterior|meses|tarifa/});out.push(Object.assign({ind:'Captação de água',dt:'Conta de água',q,sup:findSup(L,AGU)},base))}
+ if(typ=='agu'){const q=findQty(L,'(?:m3|m³|\\bm\\b)',{good:/consumo|faturad|medido|volume|usage/,bad:/media|histor|anterior|meses|tarifa|average|history|previous/})||aguUS(L);out.push(Object.assign({ind:'Captação de água',dt:'Conta de água',q,sup:findSup(L,AGU)},base))}
  if(typ=='fue'){PROD.forEach(p=>{const ls=L.filter(l=>nrm(l.t).indexOf(p[0])>=0);if(!ls.length)return;const q=findQty(ls,'(?:l|lt|lts|litros)\\b',{good:new RegExp(p[0]),bad:/media|histor/});out.push(Object.assign({ind:p[1],dt:'Nota de abastecimento',q,sup:findSup(L,FUE)},base))})}
  return{typ,rows:out,all,note}}
 function parseNFe(x){const out=[],per=x.dh?{m:+x.dh.slice(5,7)-1,y:+x.dh.slice(0,4),loc:'XML · dhEmi',txt:'Emissão '+x.dh.slice(0,10),emis:1}:null;
@@ -12554,7 +12607,7 @@ function tableRows(L){const S={};L.forEach(l=>{const sh=l.loc.replace(/,? ?linha
    h=r;qc=q;kind=/kwh/.test(c[q])?'ene':/m3|m³/.test(c[q])?'agu':/litro|\(l\)|^l$/.test(c[q])?'fue':'';pc=c.findIndex(x=>/combust|produto|item|descri/.test(x));dc=c.findIndex(x=>/data|^mes|m[eê]s|periodo|competenc|refer/.test(x));uc=c.findIndex(x=>/^unidade$|unidade consumidora|filial|^site|^local|planta|instala/.test(x)&&!/medida/.test(x))}
   if(h<0)return;const G={};
   ls.slice(h+1).forEach((l,j)=>{const c=l.cells||[];const v=brNum(String(c[qc]||'').replace(/\s/g,''));if(v==null||v<=0)return;const d=dc>=0?dateOf(c[dc]):null;const p=pc>=0?nrm(c[pc]):'';
-   let ind='',dt='Planilha';if(kind=='ene'){ind='Consumo de eletricidade';dt='Planilha de consumo de energia'}else if(kind=='agu'&&/gas/.test(p)){ind='Consumo de gás natural'}else if(kind=='agu'){ind='Captação de água';dt='Planilha de consumo de água'}else{const f=PROD.find(x=>p.indexOf(x[0])>=0||(!p&&nrm(c.join(' ')).indexOf(x[0])>=0));if(f){ind=f[1];dt='Planilha de abastecimento'}}
+   let ind='',dt='Planilha';if(kind=='ene'){ind='Consumo de eletricidade';dt='Planilha de consumo de energia'}else if(kind=='agu'&&/gas/.test(p)){ind='Consumo de gás natural'}else if(kind=='agu'){ind='Captação de água';dt='Planilha de consumo de água'}else{const f=PROD.find(x=>p.indexOf(x[0])>=0||(!p&&nrm(c.join(' ')).indexOf(x[0])>=0));if(f){ind=f[1];dt='Planilha de abastecimento'}else if(kind=='fue'){ind='Consumo de combustível';dt='Planilha de abastecimento'}}
    if(!ind)return;const un=uc>=0?String(c[uc]).trim():'';const key=ind+'|'+un+'|'+(d?d.y+'-'+d.m:'');
    const g=G[key]=G[key]||{ind,dt,un,d,v:0,n:0,r0:l.loc,r1:l.loc,ex:l.t};g.v+=v;g.n++;g.r1=l.loc});
   Object.values(G).forEach(g=>{const lr=g.r0==g.r1?g.r0:g.r0+' a '+g.r1.replace(/^.*linha/,'linha');out.push({ind:g.ind,dt:g.dt,un:g.un,
@@ -12571,18 +12624,21 @@ async function pdfOcr(buf){const doc=await window.pdfjsLib.getDocument({data:buf
  for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;(await ocrLines(cv,'página '+p+' (imagem)')).forEach(l=>out.push(l))}
  return out}
 /* ── leitura de um arquivo ── */
-window.atlasRead=async function(file){const name=file.name||'',ext=(name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer(),u8=new Uint8Array(buf),hash=fnv(u8);
+const atlasRead0=async function(file){const name=file.name||'',ext=(name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer(),u8=new Uint8Array(buf),hash=fnv(u8);
  const R={hash,kind:ext,lines:0,rows:[],note:''};
  try{
   const viaOcr=async L=>{R.ocr=1;R.lines=L.length;const P=parse(L);R.gd=P.note?1:0;R.all=P.all.slice(0,30000);R.typ=P.typ;R.rows=P.rows;R.note=P.rows.length?'Lido de imagem: confira os valores antes de alocar.'+(P.note?' '+P.note:''):'O Atlas leu a imagem, mas não reconheceu o tipo de documento. Escolha o indicador e informe os dados.';if(!L.length){R.scan=1;R.note='A imagem não tem texto legível. Informe os dados manualmente.'}return R};
   const ocrFail=e=>{R.scan=1;R.note='Não foi possível ler a imagem ('+(e&&e.message||'erro')+'). A leitura de imagens precisa de internet na primeira vez. Informe os dados manualmente.';return R};
   if(['png','jpg','jpeg','webp','bmp'].includes(ext)){const pre=window.__ATLAS_OCR&&window.__ATLAS_OCR[name+'|'+u8.length];if(pre)return await viaOcr(pre.map(t=>({loc:'imagem',t})));try{return await viaOcr(await ocrLines(new Blob([u8],{type:file.type||'image/'+ext}),'imagem'))}catch(e){return ocrFail(e)}}
   if(['heic','tif','tiff'].includes(ext)){R.scan=1;R.note='Formato de imagem '+ext.toUpperCase()+' ainda não lido. Converta para JPG ou PNG, ou informe os dados manualmente.';return R}
-  if(ext=='pdf'){const L=await pdfLines(u8.slice());R.lines=L.length;const chars=L.reduce((a,l)=>a+l.t.length,0);if(chars<40){try{return await viaOcr(await pdfOcr(u8.slice()))}catch(e){return ocrFail(e)}}const P=parse(L);R.all=P.all.slice(0,30000);R.typ=P.typ;R.rows=P.rows;R.note=P.note||'';R.gd=P.note?1:0;if(!P.rows.length)R.note='O Atlas leu o texto, mas não reconheceu o tipo de documento. Escolha o indicador e informe os dados.';return R}
+  if(ext=='pdf'){const L=await pdfLines(u8.slice());R.lines=L.length;const chars=L.reduce((a,l)=>a+l.t.length,0);if(chars<40){try{return await viaOcr(await pdfOcr(u8.slice()))}catch(e){return ocrFail(e)}}const P=parse(L);const pg=Math.max(1,...L.map(l=>+(/\d+/.exec(l.loc)||[1])[0]));if(!P.rows.some(r=>r.q)&&chars/pg<600){try{const O=await pdfOcr(u8.slice());const Q=parse(O);if(Q.rows.some(r=>r.q)){await viaOcr(O);R.note='PDF escaneado: o Atlas leu a imagem das páginas. Confira os valores antes de alocar.'+(Q.note?' '+Q.note:'');return R}}catch(e){}}R.all=P.all.slice(0,30000);R.typ=P.typ;R.rows=P.rows;R.note=P.note||'';R.gd=P.note?1:0;if(!P.rows.length)R.note='O Atlas leu o texto, mas não reconheceu o tipo de documento. Escolha o indicador e informe os dados.';return R}
   if(['xlsx','xls','csv'].includes(ext)){const L=sheetLines(u8,ext=='csv');R.lines=L.length;const TR=tableRows(L);if(TR.length){R.typ='tab';R.rows=TR;R.all=nrm(L.map(l=>l.t).join(' ')).slice(0,30000);return R}const P=parse(L);R.all=P.all.slice(0,30000);R.typ=P.typ;R.rows=P.rows;if(!P.rows.length)R.note='O Atlas leu a planilha, mas não reconheceu um indicador. Escolha o indicador e informe os dados.';return R}
   if(ext=='xml'){const x=xmlNFe(new TextDecoder('utf-8').decode(u8));if(x){const P=parseNFe(x);R.all=nrm((x.emit||'')+' '+x.dets.map(d=>d.prod).join(' '));R.typ=P.typ;R.rows=P.rows;R.lines=x.dets.length;if(!P.rows.length)R.note='NF-e lida, mas sem combustível reconhecido nos itens.';return R}}
   R.unsup=1;R.note='Formato ainda não lido automaticamente. Informe os dados manualmente.';return R
  }catch(e){console.error(e);R.err=1;R.note='Não foi possível ler o arquivo ('+(e&&e.message||'erro')+'). Informe os dados manualmente.';return R}};
+/* v4 · sem data no conteúdo: usa o mês/ano do nome do arquivo (ex.: abastecimento_set2018.csv) */
+function perFromName(name){const n=nrm(name).replace(/\.[a-z0-9]+$/,'').replace(/[_\-.]+/g,' ');const m=/\b(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-z]*\s?(20\d\d)\b/.exec(n);return m?{m:MON[m[1]],y:+m[2],loc:'nome do arquivo',txt:name}:null}
+window.atlasRead=async function(file){const R=await atlasRead0(file);try{const p=perFromName(file.name||'');if(p)(R.rows||[]).forEach(r=>{if(!r.per)r.per=p})}catch(e){}return R};
 window.atlasCut=cut;
 })();
 </script>
@@ -15385,8 +15441,9 @@ const cli=()=>CL.find(c=>c.id==C.cl),D=k=>A.DEF[k];
 const inst=(k,u)=>A.INS.filter(x=>x.cl==C.cl&&x.k==k&&!x.sub&&(!u||x.u==u));
 const units=()=>{let T=[];try{T=(baUnits(C.cl)||[]).map(n=>n.n)}catch(e){}return[...new Set(A.INS.filter(x=>x.cl==C.cl&&!x.sub&&!x.par).map(x=>x.u).concat(T))].sort()};
 const keys=()=>Object.keys(A.DEF).filter(k=>!D(k).sub&&!D(k).calc&&(inst(k).length||A.canRel(k))).sort((a,b)=>D(a).n.localeCompare(D(b).n));
-const pers=f=>{if(!f.k||f.k=='__ev')return[];const J=inst(f.k,f.u)[0]||{id:'_',k:f.k,o:{},p:D(f.k).p};return A.periods(J,2026).filter(p=>p.e<=A.TD)};
-const per=f=>pers(f).find(p=>String(p.i)===String(f.i));
+const YMIN=2015,YR=f=>+(f&&f.y)||2026;
+const pers=f=>{if(!f.k||f.k=='__ev')return[];const J=inst(f.k,f.u)[0]||{id:'_',k:f.k,o:{},p:D(f.k).p},Y=YR(f)!=2026?[YR(f),2026]:[2026];return[].concat(...Y.map(y=>A.periods(J,y))).filter(p=>p.e<=A.TD)};
+const per=f=>pers(f).find(p=>p.y==YR(f)&&String(p.i)===String(f.i));
 function reqs(k){const o=[];(A.FLOW[k]||[]).forEach(x=>{let c='';if(x[0]=='Framework')c=String(x[1]).split(' · ')[0];else if(x[0]=='Cálculo'&&x[2]=='ghg'){const m=/Escopo (\d)/.exec(x[1]);c=m?'GHG Escopo '+m[1]:'GHG Protocol'}if(c&&(cli().p||[]).includes(x[2])&&!o.some(r=>r[1]==c))o.push([x[2],c])});return o}
 function read(name){const n=' '+nm(name).replace(/[_\-]+/g,' ')+' ';const f={name,k:'',u:'',i:'',v:'',sim:false,done:false};
  if(/politica|codigo|procedimento|certificad|estatuto|manual/.test(n)){f.k='__ev';f.req=EVD[/anticorr|etica|codigo/.test(n)?1:/seguranca|saude/.test(n)?2:0];return f}
@@ -15401,7 +15458,7 @@ function read(name){const n=' '+nm(name).replace(/[_\-]+/g,' ')+' ';const f={nam
 
 /* v227 · leitura real: resultado do atlasRead → cartões de confirmação */
 const HS={},MEMI={};
-const IND={'Consumo de eletricidade':'en','Captação de água':'ag','Consumo de diesel':'cb','Consumo de gasolina':'cb','Consumo de etanol hidratado':'cb','Consumo de GLP':'gl'};
+const IND={'Consumo de eletricidade':'en','Captação de água':'ag','Consumo de diesel':'cb','Consumo de gasolina':'cb','Consumo de etanol hidratado':'cb','Consumo de GLP':'gl','Consumo de combustível':'cb'};
 const GENW=/^(planta|plantas|frota|fabrica|matriz|unidade|filial|corporativo|compras|logistica|entregas|regional)$/;
 const fmtv=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:3});
 function guessU(k,txt,code){const U=units(),mm=MEMI[C.cl]||{};
@@ -15409,37 +15466,37 @@ function guessU(k,txt,code){const U=units(),mm=MEMI[C.cl]||{};
  const n=' '+nm(txt)+' ',hit=U.filter(u=>nm(u).replace(/\(.*?\)/g,' ').split(/[^a-z0-9]+/).some(w=>w.length>3&&!GENW.test(w)&&new RegExp('\\b'+w+'\\b').test(n))||(nm(u).replace(/\(.*?\)/g,' ').trim().length>3&&n.includes(' '+nm(u).replace(/\(.*?\)/g,' ').replace(/\s+/g,' ').trim()+' ')));
  if(!hit.length)return['',''];const wi=hit.filter(u=>k&&inst(k,u).length),pool=wi.length?wi:hit;
  return[k=='cb'?(pool.find(u=>/^Frota/.test(u))||pool[0]):(pool.find(u=>!/^Frota/.test(u))||pool[0]),'endereço ou texto do documento']}
-function perIdx(k,u,p){if(!p)return['',''];if(p.y!=2026)return['','Período lido: '+M[p.m]+'/'+p.y+'. Este projeto acompanha 2026: escolha o período.'];
+function perIdx(k,u,p){if(!p)return['','',''];const ty=new Date(A.TD).getFullYear();if(p.y<YMIN||p.y>ty)return['','Período lido: '+M[p.m]+'/'+p.y+', fora do intervalo aceito ('+YMIN+' a '+ty+'). Confira a data do documento e escolha o período.',''];
  const J=inst(k,u)[0]||inst(k)[0],i=Math.floor(p.m/PM[(J&&J.p)||D(k).p]);
- return pers({k,u}).some(x=>x.i===i)?[String(i),'']:['','Período lido: '+M[p.m]+'/2026, ainda não aberto na demonstração. Escolha o período.']}
+ return pers({k,u,y:p.y}).some(x=>x.y==p.y&&x.i===i)?[String(i),p.y!=2026?'Período lido: '+M[p.m]+'/'+p.y+'. O dado entra no histórico de '+p.y+'.':'',String(p.y)]:['','Período lido: '+M[p.m]+'/'+p.y+', ainda não encerrado. Escolha o período.','']}
 function fromRead(name,R,tg){const H=HS[C.cl]=HS[C.cl]||{},dup=H[R.hash]||'';H[R.hash]=name;
- if(!R.rows||!R.rows.length){const f=read(name);f.v='';f.sim=false;f.dup=dup;f.note=R.note||'O Atlas não encontrou um valor neste arquivo. Informe os dados.';if(f.k&&f.k!='__ev')f.note+=' Indicador sugerido pelo nome do arquivo.';if(tg)Object.assign(f,{k:tg.k,u:tg.u,i:tg.i});return[f]}
+ if(!R.rows||!R.rows.length){const f=read(name);f.v='';f.sim=false;f.dup=dup;f.note=R.note||'O Atlas não encontrou um valor neste arquivo. Informe os dados.';if(f.k&&f.k!='__ev')f.note+=' Indicador sugerido pelo nome do arquivo.';if(tg)Object.assign(f,{k:tg.k,u:tg.u,i:tg.i,y:''});return[f]}
  return R.rows.map(row=>{const k=IND[row.ind]||'',code=row.inst&&row.inst.v;let u='',uw='',f0note='';
   if(row.un){const U=units(),q=nm(row.un).trim(),c=U.filter(x=>nm(x).indexOf(q)>=0);
    u=c.sort((a,b)=>((k&&inst(k,b).length?1:0)-(k&&inst(k,a).length?1:0))||(k=='cb'?(/^Frota/.test(b)-/^Frota/.test(a)):0)||a.length-b.length)[0]||'';
    if(!u){const g=guessU(k,row.un,code);u=g[0]}if(u)uw='coluna Unidade da planilha ("'+row.un+'")';else uw='';
    if(!u)f0note='A unidade "'+row.un+'" da planilha não existe neste cliente. Escolha a unidade.'}
   else{const g=guessU(k,[name,row.addr&&row.addr.v,R.all].filter(Boolean).join(' '),code);u=g[0];uw=g[1]}
-  const pi=k?perIdx(k,u,row.per):['',''];
-  const f={name,k,u,i:pi[0],v:row.q?fmtv(row.q.v):'',sim:false,read:true,ocr:!!R.ocr,code,uw,pnote:pi[1],dup,note:R.note||'',
+  const pi=k?perIdx(k,u,row.per):['','',''];
+  const f={name,k,u,i:pi[0],y:pi[2]||'',v:row.q?fmtv(row.q.v):'',sim:false,read:true,ocr:!!R.ocr,code,uw,pnote:pi[1],dup,note:R.note||'',
    fuel:k=='cb'?row.ind.replace('Consumo de ',''):'',ev:{v:row.q,per:row.per,inst:row.inst,sup:row.sup,doc:row.doc}};
   if(f0note)f.note=(f.note?f.note+' ':'')+f0note;
   if(!k)f.note=(f.note?f.note+' ':'')+row.ind+' (lido: '+(row.q?fmtv(row.q.v):'?')+') não está na biblioteca deste cliente. Escolha o indicador.';
-  if(k=='gl')f.note=(f.note?f.note+' ':'')+'Valor lido em litros; o indicador usa kg. Confira antes de alocar.';
-  if(tg)Object.assign(f,{k:tg.k,u:tg.u,i:tg.i});return f})}
+  if(row.ind=='Consumo de combustível')f.note=(f.note?f.note+' ':'')+'A planilha não informa o tipo de combustível: confira se é diesel, gasolina ou etanol.';if(k=='gl')f.note=(f.note?f.note+' ':'')+'Valor lido em litros; o indicador usa kg. Confira antes de alocar.';
+  if(tg)Object.assign(f,{k:tg.k,u:tg.u,i:tg.i,y:''});return f})}
 function evH(f){const e=f.ev||{},L=[['Valor',e.v],['Período',e.per],['Instalação',e.inst,1],['Fornecedor',e.sup],['Nº do documento',e.doc,1]].filter(r=>r[1]);
  return '<details class="cx-ev" open><summary>Onde o Atlas leu</summary><ul>'+L.map(r=>'<li><b>'+r[0]+'</b>'+(r[2]?' '+E(r[1].v):'')+' · '+E(r[1].loc)+': “'+E((window.atlasCut||String)(r[1].txt))+'”</li>').join('')
  +(f.fuel?'<li><b>Combustível</b> '+E(f.fuel)+'</li>':'')+(f.u&&f.uw?'<li><b>Unidade</b> '+E(f.u)+' · '+E(f.uw)+'</li>':'')+'</ul></details>'}
 const num=v=>{const s=String(v).trim().replace(/\./g,'').replace(',','.');return s&&isFinite(+s)&&+s>=0?+s:null};
 const need=f=>{if(f.k=='__ev')return[];const o=[];if(!f.k)o.push('indicador');if(!f.u)o.push('unidade');if(!per(f))o.push('período');if(num(f.v)==null)o.push('valor');return o};
 const released=f=>inst(f.k,f.u).length>0;
-const match=p=>C.files.find(f=>f.k==p.k&&f.u==p.u&&String(f.i)===String(p.i));
+const match=p=>C.files.find(f=>f.k==p.k&&f.u==p.u&&YR(f)==2026&&String(f.i)===String(p.i));
 function setCl(id){const T0=IR.tasks().filter(t=>t.cl==id&&t.t!='done'&&['at','pd','ns'].includes(t.st));
  C={cl:id,files:[],tab:'up',all:false,pend:T0.map(t=>{const J=A.INS.find(x=>x.id==t.id);return J&&!D(J.k).calc?{k:J.k,u:J.u,i:+t.k.split('|')[2],st:t.st}:null}).filter(Boolean)}}
 function sugU(f){const U=units();if(!U.length)return['',''];
  if(f.k&&f.k!='__ev'){const r=U.filter(u=>inst(f.k,u).length);if(r.length==1)return[r[0],'única unidade com este indicador liberado'];if(r.length)return[r[0],'unidade que já usa este indicador']}
  if(U.length==1)return[U[0],'única unidade cadastrada'];const mt=U.find(u=>/^(matriz|sede)/i.test(u));return[mt||U[0],'sugestão inicial']}
-function card(f,n){if(!f._su&&!f.done&&!f.reading&&f.k!='__ev'){f._su=1;if(!f.u){const g=sugU(f);if(g[0]){f.u=g[0];f.usug=g[1];try{if(f.read&&f.k&&f.ev&&f.ev.per&&!f.i&&typeof perIdx=='function')f.i=perIdx(f.k,f.u,f.ev.per)[0]}catch(e){}}}}const h='<div class="cx-h"><b title="'+E(f.name)+'">'+E(f.name)+'</b>',x='<button type="button" class="lk" onclick="cnxRm('+n+')">Remover</button>';
+function card(f,n){if(!f._su&&!f.done&&!f.reading&&f.k!='__ev'){f._su=1;if(!f.u){const g=sugU(f);if(g[0]){f.u=g[0];f.usug=g[1];try{if(f.read&&f.k&&f.ev&&f.ev.per&&!f.i&&typeof perIdx=='function'){const q=perIdx(f.k,f.u,f.ev.per);f.i=q[0];f.y=q[2]}}catch(e){}}}}const h='<div class="cx-h"><b title="'+E(f.name)+'">'+E(f.name)+'</b>',x='<button type="button" class="lk" onclick="cnxRm('+n+')">Remover</button>';
  if(f.reading)return '<div class="cx-c">'+h+'<span class="cx-t">lendo…</span></div><p class="cx-n">O Atlas está lendo o conteúdo do arquivo no seu navegador.</p></div>';
  const ex=(f.dup?'<p class="cx-n w">Este arquivo já foi enviado antes'+(f.dup!=f.name?' como “'+E(f.dup)+'”':'')+'.</p>':'')+(f.note?'<p class="cx-n'+(f.ocr||!f.read?' w':'')+'">'+E(f.note)+'</p>':'')+(f.pnote?'<p class="cx-n w">'+E(f.pnote)+'</p>':'')+(f.read?evH(f):'');
  if(f.done)return '<div class="cx-c ok">'+h+'<span class="cx-t">✓ alocado</span></div><p class="cx-n">'+E(f.msg)+'</p><div class="cx-a">'+f.links.map(r=>'<button type="button" class="btn g1 sm" onclick="cnxFw(\''+r[0]+'\',\''+E(r[1])+'\')">Abrir no '+E(r[1])+'</button>').join('')+'</div></div>';
@@ -15449,7 +15506,7 @@ function card(f,n){if(!f._su&&!f.done&&!f.reading&&f.k!='__ev'){f._su=1;if(!f.u)
  const tag=miss.length?['w','falta '+miss.join(', ')]:!rel?['w','não liberado']:['',f.read?(f.ocr?'lido de imagem · confira':'lido do conteúdo · confira'):'pronto para confirmar'];
  return '<div class="cx-c'+(tag[0]?' warn':'')+'">'+h+'<span class="cx-t '+tag[0]+'">'+E(tag[1])+'</span></div><div class="cx-f">'
  +sel('Indicador','k',keys().map(k=>[k,D(k).n+(inst(k).length?'':' (não liberado)')]),f.k,!f.k)
- +sel('Unidade','u',units().map(u=>[u,u]),f.u,!f.u)+sel('Período','i',pers(f).map(p=>[p.i,p.f]),f.i,!P)
+ +sel('Unidade','u',units().map(u=>[u,u]),f.u,!f.u)+sel('Período','i',pers(f).map(p=>[p.y+'-'+p.i,p.f]),f.i===''||f.i==null?'':YR(f)+'-'+f.i,!P)
  +'<label class="'+(num(f.v)==null?'miss':'')+'">Valor'+(f.k?' ('+E(D(f.k).u)+')':'')+'<input type="text" inputmode="decimal" value="'+E(f.v)+'" onchange="cnxSet('+n+',\'v\',this.value)"></label></div>'
  +(f.usug&&f.u?'<p class="cx-n">Unidade sugerida: <b>'+E(f.u)+'</b> ('+E(f.usug)+'). Para trocar, clique e digite o nome ou crie uma nova.</p>':'')+(f.sim?'<p class="cx-n">Valor simulado nesta demonstração. Confira antes de confirmar.</p>':'')+ex
  +(lack||(f.u&&f.k&&!rel)?'<p class="cx-n w">'+E(D(f.k).n)+' ainda não está liberado'+(f.u?' em '+E(f.u):'')+'. Sugestão: liberar'+(P?' a partir de '+E(P.f):'')+' e alocar este dado.</p>':'')
@@ -15483,7 +15540,7 @@ window.cnxFiles=L=>{const real=[...(L||[])].filter(x=>x&&x.arrayBuffer&&window.a
   atlasRead(x).then(R=>{const out=fromRead(x.name,R,tg),at=C.files.indexOf(ph);if(at>=0)C.files.splice(at,1,...out);else C.files.unshift(...out);paint()})
   .catch(e=>{const at=C.files.indexOf(ph),f=read(x.name);f.v='';f.sim=false;f.note='Não foi possível ler o arquivo. Informe os dados.';if(at>=0)C.files.splice(at,1,f);paint()})});
  L=[...L].filter(x=>!real.includes(x));if(!L.length)return paint()}
- [...(L||[])].forEach(x=>{const f=read(x.name);if(TG){Object.assign(f,{k:TG.k,u:TG.u,i:TG.i});if(!f.v){f.v=String(Math.round(inst(TG.k,TG.u)[0].b||100));f.sim=true}TG=null}C.files.unshift(f)});paint()};
+ [...(L||[])].forEach(x=>{const f=read(x.name);if(TG){Object.assign(f,{k:TG.k,u:TG.u,i:TG.i,y:''});if(!f.v){f.v=String(Math.round(inst(TG.k,TG.u)[0].b||100));f.sim=true}TG=null}C.files.unshift(f)});paint()};
 window.cnxPick=n=>{if(window.atlasDocPick)return atlasDocPick(n,L=>{TG=n==null?null:C.pend[n];cnxFiles(L)});TG=n==null?null:C.pend[n];const i=document.createElement('input');i.type='file';i.multiple=n==null;i.onchange=()=>cnxFiles(i.files);i.click()};
 window.cnxDemo=()=>{TG=null;const p=C.pend[0],L=[],U=units(),short=u=>u.replace(/ \(.*/,'').replace(/^(Planta|Fábrica|CD|Frota) /,'');
  const wd={en:'energia',ag:'agua',rs:'mtr residuos',cb:'diesel frota',gl:'glp',tr:'treinamento',rt:'turnover',ac:'acidente',ht:'hht',cl:'clima',lc:'licenca',dv:'diversidade',fo:'fornecedor',hh:'horas homem'};
@@ -15491,14 +15548,14 @@ window.cnxDemo=()=>{TG=null;const p=C.pend[0],L=[],U=units(),short=u=>u.replace(
  L.push('fatura energia sem identificacao 15230kwh.pdf');
  const pl=U.filter(u=>/^(Planta|Fábrica|CD)/.test(u));let nx=null;keys().filter(k=>wd[k]&&A.canRel(k)&&D(k).p=='M').sort((a,b)=>inst(a).length-inst(b).length).some(k=>pl.some(u=>!inst(k,u).length&&(nx=[k,u])));if(nx)L.push(wd[nx[0]]+' '+short(nx[1])+' out 2026.xlsx');
  L.push('politica anticorrupcao.pdf');cnxFiles(L.map(name=>({name})))};
-window.cnxSet=(n,key,v)=>{const f=C.files[n];f[key]=v;if(key=='u')f.usug='';if(key=='k'){f.i=f.read&&f.ev&&f.ev.per&&v?perIdx(v,f.u,f.ev.per)[0]:'';f.sim=false}if(key=='u'&&f.read&&f.k&&f.ev&&f.ev.per&&!f.i)f.i=perIdx(f.k,v,f.ev.per)[0];paint()};
+window.cnxSet=(n,key,v)=>{const f=C.files[n];f[key]=v;if(key=='u')f.usug='';if(key=='i'&&/-/.test(v)){const a=String(v).split('-');f.y=a[0];f.i=a[1]}if(key=='k'){const q=f.read&&f.ev&&f.ev.per&&v?perIdx(v,f.u,f.ev.per):['','',''];f.i=q[0];f.y=q[2];f.sim=false}if(key=='u'&&f.read&&f.k&&f.ev&&f.ev.per&&!f.i){const q=perIdx(f.k,v,f.ev.per);f.i=q[0];f.y=q[2]}paint()};
 window.cnxNovaUn=(n,name)=>{name=String(name||'').replace(/\s+/g,' ').trim().slice(0,80);if(!name||!C.files[n])return;const U=baUnits(C.cl),ex=U.find(u=>u.n.toLowerCase()==name.toLowerCase());
  if(!ex){U.push({id:C.cl+'-'+cfuSlug(name)+'-'+Date.now().toString(36),n:name,ch:[],nw:1});try{T('Unidade “'+name+'” criada')}catch(e){}}cnxSet(n,'u',ex?ex.n:name)};
 window.cnxRm=n=>{C.files.splice(n,1);paint()};
 function alloc(f){if(f.done||need(f).length)return false;
  if(f.k=='__ev'){f.done=true;f.msg='Evidência vinculada a '+f.req+' (demonstração).';f.links=[['gri',f.req.split(' · ')[0]]];return true}
  const P0=per(f),isNew=!released(f);if(isNew&&!A.release(C.cl,f.k,f.u,P0.s)){T('Este indicador não está na biblioteca para liberação');return false}
- const J=inst(f.k,f.u)[0],P=A.periods(J,2026)[+f.i];A.write(P.k,num(f.v),f.name);
+ const J=inst(f.k,f.u)[0],P=A.periods(J,YR(f))[+f.i];A.write(P.k,num(f.v),f.name);
  if(f.code)(MEMI[C.cl]=MEMI[C.cl]||{})[f.code]=f.u;f.done=true;f.links=reqs(f.k);f.msg=(isNew?'Indicador liberado. ':'')+D(f.k).n+' · '+f.u+' · '+P.f+': '+f.v+' '+D(f.k).u+', com evidência. Em validação.';return true}
 window.cnxOk=(n,fw,code)=>{const f=C.files[n];if(!alloc(f))return paint();if(fw)return cnxFw(fw,code||f.req.split(' · ')[0]);paint();T('Dado alocado (demonstração)')};
 window.cnxAll=()=>{let n=0;C.files.forEach(f=>{if(f.k!='__ev'&&f.k&&f.u&&released(f)&&alloc(f))n++});paint();T(n+(n==1?' dado alocado':' dados alocados')+' (demonstração)')};
