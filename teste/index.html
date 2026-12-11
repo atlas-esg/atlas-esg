@@ -13054,7 +13054,21 @@ window.tbNext=()=>{/* lê direto dos campos: o preview pode bloquear o envio de 
 function save(){const o=Object.assign({},OB);delete o.st;LS.s('onb',o);apply();try{render()}catch(e){}texts();try{window.atlasSaveNow&&atlasSaveNow()}catch(e){}}
 window.tbFwGo=f=>{OB.fw=[...new Set((OB.fw||[]).concat(f))];OB.fwGo=f;tbGo('fw')};
 window.tbExNames=()=>{if(EMP){OB.org=OB.org||'Minha empresa';OB.units=['Matriz','Unidade 2']}else{OB.cons=OB.cons||'Minha consultoria';OB.org='Cliente 1';OB.units=['Unidade 1','Unidade 2']}OB.name=OB.name||(document.getElementById('wName')||{}).value||'Você';OB.st=3;save();obPaint()};
-window.tbGo=w=>{if(CLI)OB.ex=false;save();LS.s('done',{w,t:Date.now()});try{window.atlasTrack&&atlasTrack('onboarding_fim',{caminho:w,exemplos:OB.ex!==false?'sim':'nao',unidades:(OB.units||[]).length,nomes_exemplo:/^(Minha empresa|Minha consultoria)$/.test(EMP?OB.org:OB.cons)?'sim':'nao',org:EMP?OB.org:OB.cons,cliente:EMP?'':OB.org})}catch(e){}if(OB.ex!==false&&!LS.g('exk')){try{seedEx()}catch(e){console.warn(e)}}const o=document.getElementById('tbOv');if(o)o.remove();try{S.v='k';S.pj='home';render()}catch(e){}
+function tbLead(w){/* lead do teste: vai para a mesma planilha do site (Apps Script do /assets/atlas-track.js), só com e-mail informado e uma vez por navegador */
+ try{if(CLI||LS.g('lead'))return;const em=String(OB.email||'').trim().toLowerCase(),hp=(document.getElementById('wWebsite')||{}).value;if(hp||!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em))return;
+  const url=window.ATLAS_ENDPOINT;if(!/^https:\/\//.test(url||''))return;const now=new Date(),org=EMP?OB.org:OB.cons,cons=!EMP;
+  const P={tipo:'teste_gratis',pedido:'T'+now.getTime().toString(36).toUpperCase(),idioma:document.documentElement.lang||'pt-BR',ts:now.toISOString(),data_hora:now.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}),
+   nome:String(OB.name||'').slice(0,120),email:em.slice(0,200),telefone:'',empresa:String(org||'').slice(0,160),cargo:'',perfil:cons?'Consultoria':'PME',perfil_outro:'',porte:'',setor:'',
+   objetivo_teste:'Teste de 7 dias no navegador ('+(cons?'versão para consultorias':'versão para empresas')+')',tipos_documentos:'',volume_arquivos:'',temas:'',frameworks:'',como_organiza_hoje:'',melhor_contato:'E-mail',como_conheceu:'',
+   canal_envio_documentos:'Portal no navegador (autônomo)',quer_nda:'Não',aceita_devolutiva_30min:'Não',
+   observacoes:['Começou por: '+w,'Exemplos: '+(OB.ex!==false?'sim':'não'),'Unidades: '+(OB.units||[]).join(', '),cons&&OB.org?'Primeiro cliente: '+OB.org:'',OB.ok?'Aceitou lembrete e pedido de opinião':'Não aceitou lembrete'].filter(Boolean).join(' · ').slice(0,900),
+   aceite_contato:!!OB.ok,prioridade_sugerida:cons?'Alta':'Média',status:'Novo teste gratuito',origem:'Portal de teste ('+(cons?'consultorias':'empresas')+')',pagina:location.origin+location.pathname,referrer:document.referrer||'direto',
+   sessao:(window.atlasSid?atlasSid():''),mercado:(window.atlasMarket?atlasMarket():'')};
+  let interno=false;try{interno=localStorage.getItem('atlas_interno')==='1'}catch(e){}if(interno)P.observacoes='[INTERNO] '+P.observacoes;
+  LS.s('lead',{t:Date.now(),em});
+  fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(P)}).catch(()=>{});
+ }catch(e){}}
+window.tbGo=w=>{if(CLI)OB.ex=false;save();LS.s('done',{w,t:Date.now()});tbLead(w);try{window.atlasTrack&&atlasTrack('onboarding_fim',{caminho:w,exemplos:OB.ex!==false?'sim':'nao',unidades:(OB.units||[]).length,nomes_exemplo:/^(Minha empresa|Minha consultoria)$/.test(EMP?OB.org:OB.cons)?'sim':'nao',org:EMP?OB.org:OB.cons,cliente:EMP?'':OB.org})}catch(e){}if(OB.ex!==false&&!LS.g('exk')){try{seedEx()}catch(e){console.warn(e)}}const o=document.getElementById('tbOv');if(o)o.remove();try{S.v='k';S.pj='home';render()}catch(e){}
  setTimeout(()=>{try{if(w=='doc')cnxOpen(CL[0].id);else if(w=='lib'){irGo('ind');setTimeout(()=>IR.lbOpen(),300)}else if(w=='fw'){proj(CL[0].id,OB.fwGo||'gri')}else if(w=='imp'){cfGo('cl');setTimeout(()=>window.atlasCfgImport&&atlasCfgImport(),400)}}catch(e){}},150)};
 /* ── 3. primeiros passos na página inicial ── */
 function steps(){const cl=CL[0],V=window.__VST||{},ins=(V.INS||[]).filter(x=>!x.par),has=Object.keys(V.ADD||{}).some(k=>V.ADD[k]&&V.ADD[k].via!='exemplo')||Object.keys(V.MV||{}).some(k=>!(V.ADD[k]&&V.ADD[k].via=='exemplo')),ins0=(V.INS||[]).filter(x=>!x.par&&!x.ex);
